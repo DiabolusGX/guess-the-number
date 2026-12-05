@@ -32,12 +32,14 @@ import (
 func NewClient(cfg *config.Configuration) (*bot.Client, error) {
 	var gatewayOpts []gateway.ConfigOpt
 
-	// Add intents to gateway options and compression for better performance
+	// Add intents to gateway options and compression for better performance.
+	// GUILD_MEMBERS (privileged) is intentionally not requested: guessers' roles come with each
+	// message, admin checks fetch a single member over REST, and the bot's own member (used for
+	// channel permission checks) is sent in GUILD_CREATE and kept up to date without the intent.
 	gatewayOpts = append(gatewayOpts,
 		gateway.WithIntents(
 			gateway.IntentDirectMessages,
 			gateway.IntentGuilds,
-			gateway.IntentGuildMembers,
 			gateway.IntentGuildMessages,
 			gateway.IntentMessageContent,
 			gateway.IntentGuildMessageReactions,
