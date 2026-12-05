@@ -8,6 +8,8 @@ This bot is **open source** and available on [GitHub](https://github.com/Diabolu
 
 **Like the bot?** Please consider [voting for us on top.gg](https://top.gg/bot/818420448131285012/vote) to help others discover it! 🗳️
 
+**Privacy:** We only store game data (guesses, wins and points), never personal information. Read our [Privacy Policy](PRIVACY.md). 🔒
+
 **🎉 Now with Slash Commands!** - The bot has completely migrated from message commands to slash (/) commands. Try `/help` to get started.
 
 Good Luck and Have Fun!
