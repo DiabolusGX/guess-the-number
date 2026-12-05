@@ -47,6 +47,7 @@ func (c *HelpCommand) Handler(ctx context.Context, event *events.ApplicationComm
 	userCommands := "• `/userinfo [user]` - Show detailed information about a user including game statistics\n"
 	userCommands += "• `/ping` - Check bot latency and status\n"
 	userCommands += "• `/invite` - Get the bot's invite link to add it to other servers\n"
+	userCommands += "• `/support` - Support server, invite link, privacy policy and data deletion\n"
 	userCommands += "• `/help` - Show this help message"
 
 	// Moderator Commands Field
@@ -90,7 +91,9 @@ func (c *HelpCommand) Handler(ctx context.Context, event *events.ApplicationComm
 				Inline: omit.NewPtr(false).Value,
 			},
 		},
+		Footer:            &discord.EmbedFooter{Text: utils.DataDeletionNotice},
 		WithVote:          true,
 		WithSupportServer: true,
+		WithPrivacyPolicy: true,
 	})
 }

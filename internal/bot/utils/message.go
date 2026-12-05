@@ -39,6 +39,7 @@ type MessageRequest struct {
 	WithSupportServer   bool
 	WithStartGameButton bool
 	WithBotInviteButton bool
+	WithPrivacyPolicy   bool
 }
 
 func EventReply(event ReplyEvent, request MessageRequest) error {
@@ -192,6 +193,10 @@ func buildEmbeds(request MessageRequest) []discord.Embed {
 		embedBuilder = embedBuilder.WithFields(request.Fields...)
 	}
 
+	if request.Footer != nil {
+		embedBuilder = embedBuilder.WithFooter(request.Footer.Text, request.Footer.IconURL)
+	}
+
 	return []discord.Embed{embedBuilder}
 }
 
@@ -225,6 +230,12 @@ func buildComponents(request MessageRequest) []discord.LayoutComponent {
 		buttons = append(buttons, discord.NewLinkButton("Invite the bot to your server!", GetBotInviteLink(0)).WithEmoji(discord.ComponentEmoji{
 			ID:       emojiGTNLogoID,
 			Animated: false,
+		}))
+	}
+
+	if request.WithPrivacyPolicy {
+		buttons = append(buttons, discord.NewLinkButton("Privacy Policy", privacyPolicyLink).WithEmoji(discord.ComponentEmoji{
+			Name: "🔒",
 		}))
 	}
 

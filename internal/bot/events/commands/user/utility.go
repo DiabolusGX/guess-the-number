@@ -170,5 +170,50 @@ func (c *InviteCommand) Handler(ctx context.Context, event *events.ApplicationCo
 		EmbedColor:          utils.SuccessEmbedColor,
 		WithSupportServer:   true,
 		WithBotInviteButton: true,
+		WithPrivacyPolicy:   true,
+	})
+}
+
+type SupportCommand struct {
+	name       string
+	definition discord.ApplicationCommandCreate
+}
+
+func NewSupportCommand(params commands.CommandParams) *SupportCommand {
+	return &SupportCommand{
+		name: "support",
+		definition: discord.SlashCommandCreate{
+			Name:        "support",
+			Description: "Get help, invite the bot, read the privacy policy or request data deletion",
+		},
+	}
+}
+
+func (c *SupportCommand) Name() string {
+	return c.name
+}
+
+func (c *SupportCommand) Definition() discord.ApplicationCommandCreate {
+	return c.definition
+}
+
+func (c *SupportCommand) Handler(ctx context.Context, event *events.ApplicationCommandInteractionCreate, data *commands.Data) error {
+	inviteURL := utils.GetBotInviteLink(event.Client().ApplicationID)
+
+	var description strings.Builder
+	description.WriteString(fmt.Sprintf("💬 **[Support server](%s)**: get help, report bugs and request data deletion\n", utils.SupportServerURL))
+	description.WriteString(fmt.Sprintf("🤖 **[Invite the bot](%s)**: add Guess The Number to your server\n", inviteURL))
+	description.WriteString(fmt.Sprintf("🔒 **[Privacy policy](%s)**: what we store and why\n\n", utils.PrivacyPolicyURL))
+	description.WriteString("We only store game data (guesses, wins and points), never personal information.")
+
+	return utils.EventReply(event, utils.MessageRequest{
+		UseEmbed:            true,
+		EmbedTitle:          "🛟 Support & Links",
+		EmbedDescription:    description.String(),
+		EmbedColor:          utils.InfoEmbedColor,
+		Footer:              &discord.EmbedFooter{Text: utils.DataDeletionNotice},
+		WithSupportServer:   true,
+		WithBotInviteButton: true,
+		WithPrivacyPolicy:   true,
 	})
 }

@@ -11,6 +11,14 @@ const (
 	// Links
 	voteLink          = "https://top.gg/bot/818420448131285012/vote"
 	supportServerLink = "https://discord.gg/QQdnQutvDd"
+	privacyPolicyLink = "https://github.com/DiabolusGX/guess-the-number/blob/v2/PRIVACY.md"
+
+	// SupportServerURL and PrivacyPolicyURL are exported for commands that show them in embed text
+	SupportServerURL = supportServerLink
+	PrivacyPolicyURL = privacyPolicyLink
+
+	// DataDeletionNotice tells users how to get their stored data deleted
+	DataDeletionNotice = "To delete your data, ask in our support server."
 
 	// Colors
 	DefaultEmbedColor = 0x2B2D31
