@@ -6,6 +6,11 @@ bot:
   token: "" # Token is loaded from .env file (GTN_BOT_TOKEN)
   dev_guilds: []
   sync_commands: false
+  # commands listed here are registered only in preview_guilds instead of globally
+  # (ignored when dev_guilds is set). Keep the guilds listed for one sync after emptying
+  # preview_commands so the guild copies get removed.
+  preview_commands: []
+  preview_guilds: []
   sharding:
     enabled: true # Set to true to enable sharding
     shard_count: 0 # 0 = auto-detect optimal shard count

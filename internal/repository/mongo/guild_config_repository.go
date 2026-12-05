@@ -36,7 +36,7 @@ func (r *GuildConfigRepository) Get(ctx context.Context, id string) (*domain.Gui
 	err := r.collection.FindOne(ctx, filter).Decode(&cfg)
 	if err != nil {
 		if err == ErrNoDocuments {
-			ierr.NewErrorWithContext(ctx, ierr.ErrCodeNotFound, fmt.Errorf("guild config not found"))
+			ierr.NewWarningWithContext(ctx, ierr.ErrCodeNotFound, "guild config not found")
 			SetSpanError(span, err)
 			return nil, nil
 		}
@@ -61,7 +61,7 @@ func (r *GuildConfigRepository) Replace(ctx context.Context, cfg *domain.GuildCo
 	err := r.collection.FindOneAndReplace(ctx, filter, cfg).Decode(&updatedCfg)
 	if err != nil {
 		if err == ErrNoDocuments {
-			ierr.NewErrorWithContext(ctx, ierr.ErrCodeNotFound, fmt.Errorf("guild config not found"))
+			ierr.NewWarningWithContext(ctx, ierr.ErrCodeNotFound, "guild config not found")
 			SetSpanError(span, err)
 			return err
 		}

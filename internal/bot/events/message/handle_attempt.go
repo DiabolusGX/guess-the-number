@@ -99,7 +99,7 @@ func (h *MessageCreateListener) handleAttempt(ctx context.Context, event *disgoE
 
 			reactionErr := event.Client().Rest.AddReaction(event.ChannelID, event.Message.ID, emoji)
 			if reactionErr != nil {
-				h.Logger.FromContext(ctx).Error("failed to add reaction hint", "error", reactionErr.Error(), "emoji", emoji)
+				utils.LogError(ctx, "failed to add reaction hint", reactionErr, "emoji", emoji)
 			}
 		}
 		return
@@ -143,7 +143,7 @@ func (h *MessageCreateListener) handleAttempt(ctx context.Context, event *disgoE
 		if winRoleExists {
 			winRoleErr = event.Client().Rest.AddMemberRole(*event.GuildID, event.Message.Author.ID, winRole.ID, rest.WithReason("Game winner, awarding win role"))
 			if winRoleErr != nil {
-				h.Logger.FromContext(ctx).Error("failed to add win role to winner", "error", winRoleErr.Error())
+				utils.LogError(ctx, "failed to add win role to winner", winRoleErr)
 				winDM.WriteString("\n\n> *Failed to add win role, please contact the admin or bot manager*")
 				winChannelMsg.WriteString("\n\n> *Failed to add win role, please contact the admin or bot manager*")
 			} else {
@@ -162,7 +162,7 @@ func (h *MessageCreateListener) handleAttempt(ctx context.Context, event *disgoE
 			WithVote: true,
 		})
 		if dmErr != nil {
-			h.Logger.FromContext(ctx).Error("failed to send DM to winner", "error", dmErr.Error())
+			utils.LogError(ctx, "failed to send DM to winner", dmErr)
 		}
 	}
 
@@ -175,7 +175,7 @@ func (h *MessageCreateListener) handleAttempt(ctx context.Context, event *disgoE
 		WithStartGameButton: true,
 	})
 	if messageErr != nil {
-		h.Logger.FromContext(ctx).Error("failed to send game completion message", "error", messageErr.Error())
+		utils.LogError(ctx, "failed to send game completion message", messageErr)
 	}
 
 	// NOTE: not pinning the win message to keep the channel clean
@@ -193,14 +193,18 @@ func (h *MessageCreateListener) handleAttempt(ctx context.Context, event *disgoE
 	var unpinCount, unpinFailures int
 	pinnedMessages, unpinErr := event.Client().Rest.GetChannelPins(event.Message.ChannelID, time.Now(), 0)
 	if unpinErr != nil {
-		h.Logger.FromContext(ctx).Error("failed to get pinned messages", "error", unpinErr.Error())
+		utils.LogError(ctx, "failed to get pinned messages", unpinErr)
 	} else {
 		for _, pinnedMessage := range pinnedMessages.Items {
 			if pinnedMessage.Message.Author.ID == event.Client().ID() && !strings.HasPrefix(pinnedMessage.Message.Content, "<:greentick:768464483009691648> | **Congratulations") {
 				err := event.Client().Rest.UnpinMessage(event.Message.ChannelID, pinnedMessage.Message.ID, rest.WithReason("Un-pinning other messages pinned by bot"))
 				if err != nil {
-					h.Logger.FromContext(ctx).Error("failed to un-pin old message after game completion", "error", err.Error())
+					utils.LogError(ctx, "failed to un-pin old message after game completion", err)
 					unpinFailures++
+					// without Manage Messages every remaining unpin fails the same way
+					if utils.IsDiscordPermissionError(err) {
+						break
+					}
 				} else {
 					unpinCount++
 				}

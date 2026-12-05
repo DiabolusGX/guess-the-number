@@ -114,7 +114,7 @@ Here are the commands available for users:
 |---------|---------|-------|
 | `/help` | `/help [command]` | List of commands OR info on 1 command |
 | `/user info` | `/user info @user` | User's games won & points info |
-| `/leaderboard` | `/leaderboard` | Server's leaderboard based on points |
+| `/leaderboard` | `/leaderboard [sort-by] [page]` | Server's leaderboard ranked by points (default) or wins, with page buttons |
 | `/user invite` | `/user invite` | Bot invite link and other important links |
 | `/game stats` | `/game stats [Game ID]` | View game statistics (per-game or server-wide) |
 

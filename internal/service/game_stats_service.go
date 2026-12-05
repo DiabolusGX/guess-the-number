@@ -19,6 +19,7 @@ type StatsService interface {
 	GetTopGuessedNumbers(ctx context.Context, req *types.GetTopGuessedNumbersRequest) (*types.GetTopGuessedNumbersResponse, error)
 	GetTopGuessers(ctx context.Context, req *types.GetTopGuessersRequest) (*types.GetTopGuessersResponse, error)
 	GetTopWinners(ctx context.Context, req *types.GetTopWinnersRequest) (*types.GetTopWinnersResponse, error)
+	GetLeaderboard(ctx context.Context, req *types.GetLeaderboardRequest) (*types.GetLeaderboardResponse, error)
 }
 
 type statsService struct {
@@ -300,4 +301,89 @@ func (s *statsService) GetTopWinners(ctx context.Context, req *types.GetTopWinne
 	}
 
 	return result, nil
+}
+
+// GetLeaderboard returns one page of the server leaderboard along with the viewer's own standing
+func (s *statsService) GetLeaderboard(ctx context.Context, req *types.GetLeaderboardRequest) (*types.GetLeaderboardResponse, error) {
+	// Validate inputs
+	if err := validator.New().Struct(req); err != nil {
+		return nil, ierr.NewErrorWithContext(ctx, ierr.ErrCodeValidation, err).WithMessage("Make sure GuildID, SortBy & PageSize are set properly!")
+	}
+
+	guildData, err := s.guildDataRepo.Get(ctx, req.GuildID)
+	if err != nil {
+		return nil, ierr.NewErrorWithContext(ctx, ierr.ErrCodeDatabase, err).WithMessage("Failed to get leaderboard. Please try again later")
+	}
+
+	entries := make([]*domain.LeaderboardEntry, 0)
+	var totalGames int64
+	if guildData != nil {
+		totalGames = guildData.TotalGames
+		for userID, user := range guildData.Users {
+			if user == nil || (user.Wins <= 0 && user.Points <= 0) {
+				continue
+			}
+			entries = append(entries, &domain.LeaderboardEntry{
+				UserID: userID,
+				Wins:   user.Wins,
+				Points: user.Points,
+			})
+		}
+	}
+
+	// primary & secondary sort keys depend on the requested sort
+	keys := func(e *domain.LeaderboardEntry) (int64, int64) {
+		if req.SortBy == types.LeaderboardSortWins {
+			return e.Wins, e.Points
+		}
+		return e.Points, e.Wins
+	}
+
+	// userID is the final tie-breaker so ordering is deterministic across page requests
+	sort.Slice(entries, func(i, j int) bool {
+		pi, si := keys(entries[i])
+		pj, sj := keys(entries[j])
+		if pi != pj {
+			return pi > pj
+		}
+		if si != sj {
+			return si > sj
+		}
+		return entries[i].UserID < entries[j].UserID
+	})
+
+	// standard competition ranking (1, 2, 2, 4) for users tied on both keys
+	var viewer *domain.LeaderboardEntry
+	for i, entry := range entries {
+		entry.Rank = i + 1
+		if i > 0 {
+			pp, ps := keys(entries[i-1])
+			cp, cs := keys(entry)
+			if pp == cp && ps == cs {
+				entry.Rank = entries[i-1].Rank
+			}
+		}
+		if req.ViewerUserID != "" && entry.UserID == req.ViewerUserID {
+			viewer = entry
+		}
+	}
+
+	totalPages := max(1, (len(entries)+req.PageSize-1)/req.PageSize)
+	page := req.Page
+	if req.JumpToViewer && viewer != nil {
+		page = slices.Index(entries, viewer) / req.PageSize
+	}
+	page = min(max(page, 0), totalPages-1)
+
+	start := min(page*req.PageSize, len(entries))
+	end := min(start+req.PageSize, len(entries))
+
+	return &types.GetLeaderboardResponse{
+		Entries:      entries[start:end],
+		Page:         page,
+		TotalPages:   totalPages,
+		TotalPlayers: len(entries),
+		TotalGames:   totalGames,
+		Viewer:       viewer,
+	}, nil
 }

@@ -45,6 +45,7 @@ func (c *HelpCommand) Handler(ctx context.Context, event *events.ApplicationComm
 
 	// User Commands Field
 	userCommands := "• `/userinfo [user]` - Show detailed information about a user including game statistics\n"
+	userCommands += "• `/leaderboard [sort-by] [page]` - Show the server leaderboard ranked by points or wins\n"
 	userCommands += "• `/ping` - Check bot latency and status\n"
 	userCommands += "• `/invite` - Get the bot's invite link to add it to other servers\n"
 	userCommands += "• `/support` - Support server, invite link, privacy policy and data deletion\n"

@@ -62,11 +62,20 @@ func (h *ApplicationCommandHandler) OnEvent(ctx context.Context, e bot.Event) er
 		return nil
 	}
 
+	// commands only work inside a guild; GuildID is nil when invoked from a DM
+	if event.GuildID() == nil {
+		_ = event.CreateMessage(discord.MessageCreate{
+			Content: utils.GuildOnlyMessage,
+			Flags:   discord.MessageFlagEphemeral,
+		})
+		return nil
+	}
+
 	// acknowledge the discord interaction
 	// NOTE: need to decide if we want to keep defer ephemeral or not
 	err := event.DeferCreateMessage(false)
 	if err != nil {
-		h.Logger.FromContext(ctx).Errorw("error acknowledging discord interaction", "err", err)
+		utils.LogError(ctx, "error acknowledging discord interaction", err)
 	}
 
 	ctx = context.WithValue(ctx, lib.CtxShardID, event.ShardID())
@@ -79,7 +88,7 @@ func (h *ApplicationCommandHandler) OnEvent(ctx context.Context, e bot.Event) er
 
 	err = h.handleCommand(ctx, event)
 	if err != nil {
-		h.Logger.FromContext(ctx).Errorw("error handling command", "err", err)
+		utils.LogError(ctx, "error handling command", err, "command", commandName)
 		commandSuccess = "false"
 	}
 
@@ -141,21 +150,87 @@ func (h *ApplicationCommandHandler) SyncCommands() error {
 		return nil
 	}
 
-	guildIDs := make([]snowflake.ID, 0, len(h.Config.Bot.DevGuilds))
-	for _, guildID := range h.Config.Bot.DevGuilds {
-		guildIDs = append(guildIDs, snowflake.MustParse(guildID))
+	devGuildIDs, err := parseGuildIDs(h.Config.Bot.DevGuilds)
+	if err != nil {
+		return fmt.Errorf("invalid dev_guilds: %w", err)
 	}
 
-	commands := make([]discord.ApplicationCommandCreate, 0, len(h.Commands))
-	for _, command := range h.Commands {
-		commands = append(commands, command.Definition())
+	// local development: register everything in the dev guilds, global commands are left untouched
+	if len(devGuildIDs) > 0 {
+		if err := disgoHandler.SyncCommands(h.Client, h.commandDefinitions(nil), devGuildIDs); err != nil {
+			return fmt.Errorf("failed to sync commands: %w", err)
+		}
+		return nil
 	}
 
-	if err := disgoHandler.SyncCommands(h.Client, commands, guildIDs); err != nil {
-		return fmt.Errorf("failed to sync commands: %w", err)
+	previewGuildIDs, err := parseGuildIDs(h.Config.Bot.PreviewGuilds)
+	if err != nil {
+		return fmt.Errorf("invalid preview_guilds: %w", err)
+	}
+
+	previewNames := h.Config.Bot.PreviewCommands
+	for _, name := range previewNames {
+		if _, ok := h.Commands[name]; !ok {
+			h.Logger.Warnw("unknown preview command, ignoring", "command", name)
+		}
+	}
+	if len(previewNames) > 0 && len(previewGuildIDs) == 0 {
+		h.Logger.Warnw("preview commands are set but no preview guilds, they won't be registered anywhere", "commands", previewNames)
+	}
+
+	isPreview := func(name string) bool { return slices.Contains(previewNames, name) }
+
+	// global commands exclude the preview ones
+	globalCommands := h.commandDefinitions(func(name string) bool { return !isPreview(name) })
+	if err := disgoHandler.SyncCommands(h.Client, globalCommands, nil); err != nil {
+		return fmt.Errorf("failed to sync global commands: %w", err)
+	}
+
+	// preview guilds get only the preview commands on top of the global ones; syncing an empty
+	// list removes guild copies left over after a command is promoted to global
+	if len(previewGuildIDs) > 0 {
+		previewCommands := h.commandDefinitions(isPreview)
+		if err := disgoHandler.SyncCommands(h.Client, previewCommands, previewGuildIDs); err != nil {
+			return fmt.Errorf("failed to sync preview commands: %w", err)
+		}
+		h.Logger.Infow("synced preview commands", "commands", previewNames, "guilds", h.Config.Bot.PreviewGuilds)
 	}
 
 	return nil
+}
+
+// commandDefinitions returns the definitions of the registered commands accepted by include (all when nil)
+func (h *ApplicationCommandHandler) commandDefinitions(include func(name string) bool) []discord.ApplicationCommandCreate {
+	commands := make([]discord.ApplicationCommandCreate, 0, len(h.Commands))
+	for name, command := range h.Commands {
+		if include != nil && !include(name) {
+			continue
+		}
+		definition := command.Definition()
+		// every command depends on guild config, so hide them from DMs
+		if slash, ok := definition.(discord.SlashCommandCreate); ok && len(slash.Contexts) == 0 {
+			slash.Contexts = []discord.InteractionContextType{discord.InteractionContextTypeGuild}
+			definition = slash
+		}
+		commands = append(commands, definition)
+	}
+	return commands
+}
+
+func parseGuildIDs(raw []string) ([]snowflake.ID, error) {
+	guildIDs := make([]snowflake.ID, 0, len(raw))
+	for _, value := range raw {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			continue
+		}
+		guildID, err := snowflake.Parse(value)
+		if err != nil {
+			return nil, fmt.Errorf("%q is not a valid guild ID: %w", value, err)
+		}
+		guildIDs = append(guildIDs, guildID)
+	}
+	return guildIDs, nil
 }
 
 // isModCommand checks if a command name is a mod command

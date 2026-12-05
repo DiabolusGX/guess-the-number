@@ -61,6 +61,12 @@ func (h *InteractionHandler) Aliases() []events.EventListenerName {
 func (h *InteractionHandler) OnEvent(ctx context.Context, e bot.Event) error {
 	switch event := e.(type) {
 	case *disgoEvents.ComponentInteractionCreate:
+		// GuildID is nil when the interaction comes from a DM
+		if event.GuildID() == nil {
+			_ = event.CreateMessage(discord.MessageCreate{Content: utils.GuildOnlyMessage, Flags: discord.MessageFlagEphemeral})
+			return nil
+		}
+
 		// TODO: re-visit this
 		// err := event.DeferCreateMessage(false)
 		// if err != nil {
@@ -69,10 +75,16 @@ func (h *InteractionHandler) OnEvent(ctx context.Context, e bot.Event) error {
 
 		return h.handleComponentInteraction(ctx, event)
 	case *disgoEvents.ModalSubmitInteractionCreate:
+		// GuildID is nil when the interaction comes from a DM
+		if event.GuildID() == nil {
+			_ = event.CreateMessage(discord.MessageCreate{Content: utils.GuildOnlyMessage, Flags: discord.MessageFlagEphemeral})
+			return nil
+		}
+
 		// TODO: re-visit this
 		err := event.DeferCreateMessage(false)
 		if err != nil {
-			h.Logger.FromContext(ctx).Errorw("error acknowledging discord interaction", "err", err)
+			utils.LogError(ctx, "error acknowledging discord interaction", err)
 		}
 
 		return h.handleModalInteraction(ctx, event)
@@ -96,12 +108,12 @@ func (h *InteractionHandler) handleComponentInteraction(ctx context.Context, eve
 	ctx = context.WithValue(ctx, lib.CtxChannelID, event.Channel().ID().String())
 	ctx = context.WithValue(ctx, lib.CtxUserID, event.User().ID.String())
 
-	customID := event.Data.CustomID()
+	customID := componentBaseID(event.Data.CustomID())
 	var interactionSuccess = "true"
 
 	err := h.processComponentInteraction(ctx, event)
 	if err != nil {
-		h.Logger.FromContext(ctx).Errorw("error handling component interaction", "err", err, "custom_id", customID)
+		utils.LogError(ctx, "error handling component interaction", err, "custom_id", customID)
 		interactionSuccess = "false"
 	}
 
@@ -121,7 +133,7 @@ func (h *InteractionHandler) handleModalInteraction(ctx context.Context, event *
 
 	err := h.processModalInteraction(ctx, event)
 	if err != nil {
-		h.Logger.FromContext(ctx).Errorw("error handling modal interaction", "err", err, "custom_id", customID)
+		utils.LogError(ctx, "error handling modal interaction", err, "custom_id", customID)
 		interactionSuccess = "false"
 	}
 
@@ -130,7 +142,7 @@ func (h *InteractionHandler) handleModalInteraction(ctx context.Context, event *
 }
 
 func (h *InteractionHandler) processComponentInteraction(ctx context.Context, event *disgoEvents.ComponentInteractionCreate) error {
-	customID := event.Data.CustomID()
+	customID := componentBaseID(event.Data.CustomID())
 
 	// Check bot permissions
 	appPermissions := event.AppPermissions()
@@ -221,6 +233,13 @@ func (h *InteractionHandler) processModalInteraction(ctx context.Context, event 
 	}
 
 	return nil
+}
+
+// componentBaseID strips any state encoded after the first ":" (e.g. "leaderboard:next:points:0:<user>" -> "leaderboard")
+// so stateful custom IDs route to their registered interaction and keep metrics labels low-cardinality
+func componentBaseID(customID string) string {
+	baseID, _, _ := strings.Cut(customID, ":")
+	return baseID
 }
 
 // isModComponentInteraction checks if a component interaction customID is a mod interaction

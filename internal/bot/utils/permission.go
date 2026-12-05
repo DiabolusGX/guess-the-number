@@ -57,13 +57,13 @@ func UnlockChannel(ctx context.Context, client *bot.Client, channel discord.Guil
 			rest.WithReason(reason),
 		)
 		if err != nil {
-			logger.GetLoggerFromContext(ctx).Error("Failed to unlock channel", "error", err)
+			LogError(ctx, "failed to unlock channel", err)
 		}
 	}
 
 	err := client.Rest.DeletePermissionOverwrite(channel.ID(), lockRole.ID, rest.WithReason(reason))
 	if err != nil {
-		logger.GetLoggerFromContext(ctx).Error("Failed to delete permission overwrite", "error", err)
+		LogError(ctx, "failed to delete permission overwrite", err)
 	}
 
 	return err

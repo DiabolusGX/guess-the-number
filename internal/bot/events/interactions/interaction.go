@@ -22,6 +22,7 @@ type InteractionHandlerParams struct {
 
 	GameService            service.GameService
 	GuildManagementService service.GuildManagementService
+	StatsService           service.StatsService
 }
 
 type ApplicationCommandInteraction interface {

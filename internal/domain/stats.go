@@ -71,3 +71,11 @@ func (tr TimeRange) GetTimeRange() (time.Time, time.Time) {
 
 	return start, end
 }
+
+// LeaderboardEntry represents a ranked user on the server leaderboard
+type LeaderboardEntry struct {
+	Rank   int
+	UserID string
+	Wins   int64
+	Points int64
+}

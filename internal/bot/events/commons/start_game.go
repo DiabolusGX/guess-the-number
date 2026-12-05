@@ -121,7 +121,13 @@ func StartGameCommon(
 	} else {
 		dmContent.WriteString("Game started!\n")
 	}
-	dmContent.WriteString(fmt.Sprintf("Random answer ||%d|| has been set. Start guessing here: %s\n\nGame ID: `%s`", game.Game.Answer, msg.JumpURL(), game.Game.ID))
+	// msg is nil when the start message could not be sent (e.g. missing permissions),
+	// so fall back to the channel mention instead of the message link
+	guessHere := request.TargetChannel.Mention()
+	if msg != nil {
+		guessHere = msg.JumpURL()
+	}
+	dmContent.WriteString(fmt.Sprintf("Random answer ||%d|| has been set. Start guessing here: %s\n\nGame ID: `%s`", game.Game.Answer, guessHere, game.Game.ID))
 	if request.PreviousGameID != "" {
 		dmContent.WriteString(fmt.Sprintf("\nPrevious game (`%s`) has ended, and a new one has automatically started.\n", request.PreviousGameID))
 	}

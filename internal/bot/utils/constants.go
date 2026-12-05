@@ -27,6 +27,9 @@ const (
 	WarningEmbedColor = 0xFEE75C // Discord yellow
 	InfoEmbedColor    = 0x5865F2 // Discord blurple
 
+	// GuildOnlyMessage is the reply for interactions received outside a guild (e.g. in DMs)
+	GuildOnlyMessage = "❌ This bot only works inside a server. Please use it in a server channel."
+
 	// Bot info
 	botAvatarURL = "https://cdn.discordapp.com/avatars/818420448131285012/3fc53c6f1e95c0937415820aac262240.png"
 

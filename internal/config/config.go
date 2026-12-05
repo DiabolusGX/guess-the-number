@@ -32,6 +32,11 @@ type BotConfig struct {
 	DevGuilds    []string       `mapstructure:"dev_guilds"`
 	SyncCommands bool           `mapstructure:"sync_commands" default:"true"`
 	Sharding     ShardingConfig `mapstructure:"sharding"`
+
+	// PreviewCommands are registered only in PreviewGuilds (as guild commands) instead of globally,
+	// so a new command can be tried out in a few servers before it goes live everywhere.
+	PreviewCommands []string `mapstructure:"preview_commands"`
+	PreviewGuilds   []string `mapstructure:"preview_guilds"`
 }
 
 type ShardingConfig struct {

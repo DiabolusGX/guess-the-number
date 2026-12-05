@@ -151,6 +151,7 @@ var Module = fx.Module(
 		applicationCommandHandler.AddCommand(user.NewInviteCommand(commandParams))
 		applicationCommandHandler.AddCommand(user.NewSupportCommand(commandParams))
 		applicationCommandHandler.AddCommand(user.NewHelpCommand(commandParams))
+		applicationCommandHandler.AddCommand(user.NewLeaderboardCommand(commandParams))
 	}),
 
 	// Component interactions
@@ -159,6 +160,7 @@ var Module = fx.Module(
 	),
 	fx.Invoke(func(interactionHandler *interactions.InteractionHandler, interactionParams interactions.InteractionHandlerParams) {
 		interactionHandler.AddComponentInteraction(component.NewStartGameInteraction(interactionParams))
+		interactionHandler.AddComponentInteraction(component.NewLeaderboardPageInteraction(interactionParams))
 		interactionHandler.AddModalInteraction(modal.NewStartGameConfigModal(interactionParams))
 	}),
 
