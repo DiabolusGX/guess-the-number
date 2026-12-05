@@ -14,6 +14,17 @@ This bot is **open source** and available on [GitHub](https://github.com/Diabolu
 
 Good Luck and Have Fun!
 
+## 🎯 How It Works
+
+1. A moderator starts a game with a number range, for example 1 to 10.
+2. Players type their guesses in the game channel.
+3. With auto reaction hints on, the bot reacts ⬆️ (go higher) or ⬇️ (go lower) to each guess.
+4. The first correct guess wins the points and the winner role, and anyone can start the next game with one click.
+
+<p align="center">
+  <img src="docs/images/gameplay.png" alt="A game of Guess The Number in Discord: the bot starts a game between 1 and 10, a player guesses 6, 3 and 4 and gets higher or lower hints as reactions, then guesses 5 and wins 1 point and a role" width="560">
+</p>
+
 ## 🚀 Getting Started
 
 Setup is quite simple. You can start with **/help setup** and mainly only 1 command to setup.
