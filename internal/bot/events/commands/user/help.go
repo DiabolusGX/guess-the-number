@@ -91,7 +91,6 @@ func (c *HelpCommand) Handler(ctx context.Context, event *events.ApplicationComm
 				Inline: omit.NewPtr(false).Value,
 			},
 		},
-		Footer:            &discord.EmbedFooter{Text: utils.DataDeletionNotice},
 		WithVote:          true,
 		WithSupportServer: true,
 		WithPrivacyPolicy: true,
